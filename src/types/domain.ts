@@ -66,6 +66,7 @@ export interface ProjectSummary {
 }
 
 export type ProjectExportResultKind = "file-path" | "download-url";
+export type ProjectExportArtifact = "project-json" | "kicad-bundle";
 
 export interface ProjectExportResult {
   projectId: string;
@@ -73,6 +74,7 @@ export interface ProjectExportResult {
   fileName: string;
   target: string;
   kind: ProjectExportResultKind;
+  artifact: ProjectExportArtifact;
   message: string;
   exportedAt: string;
 }

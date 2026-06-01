@@ -109,6 +109,7 @@ function buildKicadBundleExportResult(
     fileName: `${projectId}.kicad_pro`,
     target: kicadDir,
     kind: "file-path",
+    artifact: "kicad-bundle",
     message: `Wrote KiCad starter bundle for "${projectName}" to ${kicadDir}.`,
     exportedAt: new Date().toISOString()
   };
@@ -134,6 +135,7 @@ function buildProjectExportResult(
     fileName,
     target,
     kind,
+    artifact: "project-json",
     message,
     exportedAt: new Date().toISOString()
   };

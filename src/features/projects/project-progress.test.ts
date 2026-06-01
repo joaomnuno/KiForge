@@ -244,7 +244,36 @@ describe("getProjectProgress", () => {
     );
   });
 
-  it("marks export complete when the export result matches the project id", () => {
+  it("marks export complete when the KiCad bundle export result matches the project id", () => {
+    const project = makeProject({
+      components: [makeComponent("flash", "Flash")],
+      connections: [makeConnection("c-flash", "flash", "Valid")]
+    });
+
+    const exportResult: ProjectExportResult = {
+      projectId: project.id,
+      projectName: project.name,
+      fileName: "rocket-fc.kicad_pro",
+      target: "/tmp/rocket-fc/kicad",
+      kind: "file-path",
+      artifact: "kicad-bundle",
+      message: "ok",
+      exportedAt: "2026-05-01T00:00:00.000Z"
+    };
+
+    const progress = getProjectProgress(project, exportResult);
+    const stepById = new Map(progress.steps.map((step) => [step.id, step]));
+
+    expect(stepById.get("export")?.status).toBe("complete");
+    expect(stepById.get("export")?.summary).toBe(
+      "Exported rocket-fc.kicad_pro"
+    );
+    expect(progress.completedCount).toBe(6);
+    expect(progress.percentComplete).toBe(100);
+    expect(progress.nextStepId).toBe(null);
+  });
+
+  it("ignores matching project JSON export results", () => {
     const project = makeProject({
       components: [makeComponent("flash", "Flash")],
       connections: [makeConnection("c-flash", "flash", "Valid")]
@@ -256,6 +285,7 @@ describe("getProjectProgress", () => {
       fileName: "rocket-fc-project.json",
       target: "/tmp/rocket-fc-project.json",
       kind: "file-path",
+      artifact: "project-json",
       message: "ok",
       exportedAt: "2026-05-01T00:00:00.000Z"
     };
@@ -263,13 +293,8 @@ describe("getProjectProgress", () => {
     const progress = getProjectProgress(project, exportResult);
     const stepById = new Map(progress.steps.map((step) => [step.id, step]));
 
-    expect(stepById.get("export")?.status).toBe("complete");
-    expect(stepById.get("export")?.summary).toBe(
-      "Exported rocket-fc-project.json"
-    );
-    expect(progress.completedCount).toBe(6);
-    expect(progress.percentComplete).toBe(100);
-    expect(progress.nextStepId).toBe(null);
+    expect(stepById.get("export")?.status).toBe("empty");
+    expect(progress.nextStepId).toBe("export");
   });
 
   it("ignores export result when the project id mismatches", () => {
@@ -281,6 +306,7 @@ describe("getProjectProgress", () => {
       fileName: "other.json",
       target: "/tmp/other.json",
       kind: "file-path",
+      artifact: "kicad-bundle",
       message: "ok",
       exportedAt: "2026-05-01T00:00:00.000Z"
     };
@@ -300,6 +326,7 @@ describe("deriveProjectStatus", () => {
       fileName: "x.json",
       target: "/tmp/x.json",
       kind: "file-path",
+      artifact: "kicad-bundle",
       message: "ok",
       exportedAt: "2026-05-01T00:00:00.000Z"
     };

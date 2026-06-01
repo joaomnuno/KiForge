@@ -64,7 +64,8 @@ export function ProjectShell() {
   const exportedHere =
     exportResult != null &&
     exportResult.projectId === currentProject.id &&
-    exportResult.kind === "file-path";
+    exportResult.kind === "file-path" &&
+    exportResult.artifact === "kicad-bundle";
   const handleExportClick = async () => {
     if (!canExportInRuntime) {
       return;
@@ -137,8 +138,13 @@ export function ProjectShell() {
           {exportedHere ? (
             <Button
               variant="secondary"
-              onClick={() => void revealExportLocation(exportResult.target)}
-              title="Reveal the exported KiCad bundle in your file manager"
+              onClick={() =>
+                void revealExportLocation(
+                  exportResult.target,
+                  exportResult.fileName
+                )
+              }
+              title="Reveal the exported KiCad project file in your file manager"
             >
               Open folder
             </Button>

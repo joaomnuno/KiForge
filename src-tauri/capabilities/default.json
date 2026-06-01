@@ -3,5 +3,9 @@
   "identifier": "main-capability",
   "description": "Capability set for the KiForge desktop shell",
   "windows": ["main"],
-  "permissions": ["core:default", "dialog:default", "opener:default"]
+  "permissions": [
+    "core:default",
+    "dialog:default",
+    "opener:allow-reveal-item-in-dir"
+  ]
 }

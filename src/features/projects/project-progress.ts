@@ -218,7 +218,12 @@ function buildExportStep(
   project: WorkspaceProject | null,
   exportResult: ProjectExportResult | null | undefined
 ): ProjectStepProgress {
-  if (exportResult && project && exportResult.projectId === project.id) {
+  if (
+    exportResult &&
+    project &&
+    exportResult.projectId === project.id &&
+    exportResult.artifact === "kicad-bundle"
+  ) {
     return {
       id: "export",
       label: "Export",

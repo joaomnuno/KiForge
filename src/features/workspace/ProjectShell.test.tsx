@@ -11,6 +11,10 @@ const tauriDialogOpen = vi.fn();
 vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: (...args: unknown[]) => tauriDialogOpen(...args)
 }));
+const tauriRevealItemInDir = vi.fn();
+vi.mock("@tauri-apps/plugin-opener", () => ({
+  revealItemInDir: (...args: unknown[]) => tauriRevealItemInDir(...args)
+}));
 import type {
   WorkspaceConnection,
   WorkspaceProject,
@@ -76,6 +80,7 @@ beforeEach(() => {
 afterEach(() => {
   Reflect.deleteProperty(window, "__TAURI_INTERNALS__");
   tauriDialogOpen.mockReset();
+  tauriRevealItemInDir.mockReset();
 });
 
 describe("ProjectShell inspector slot", () => {
@@ -238,6 +243,52 @@ describe("ProjectShell export button", () => {
     );
     expect(tauriDialogOpen).toHaveBeenCalledTimes(1);
     expect(action).not.toHaveBeenCalled();
+  });
+
+  it("does not render Open folder for project JSON file exports", () => {
+    useWorkspaceStore.setState({
+      currentProject: fakeProject(),
+      exportResult: {
+        projectId: "rocket-fc",
+        projectName: "Rocket FC",
+        fileName: "rocket-fc-project.json",
+        target: "/tmp/rocket-fc-project.json",
+        kind: "file-path",
+        artifact: "project-json",
+        message: "Exported project JSON",
+        exportedAt: "2026-05-21T10:15:30.000Z"
+      }
+    });
+
+    renderShellWith(<p>main content</p>);
+
+    expect(
+      screen.queryByRole("button", { name: "Open folder" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("reveals the exported KiCad project file for bundle exports", async () => {
+    useWorkspaceStore.setState({
+      currentProject: fakeProject(),
+      exportResult: {
+        projectId: "rocket-fc",
+        projectName: "Rocket FC",
+        fileName: "rocket-fc.kicad_pro",
+        target: "/tmp/rocket-fc/kicad",
+        kind: "file-path",
+        artifact: "kicad-bundle",
+        message: "Exported KiCad bundle",
+        exportedAt: "2026-05-21T10:15:30.000Z"
+      }
+    });
+
+    renderShellWith(<p>main content</p>);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Open folder" }));
+
+    expect(tauriRevealItemInDir).toHaveBeenCalledWith(
+      "/tmp/rocket-fc/kicad/rocket-fc.kicad_pro"
+    );
   });
 
   it("renders the derived status (not the stored ProjectDocument.status) in the header badge", () => {
