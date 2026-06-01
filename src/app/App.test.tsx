@@ -9,7 +9,7 @@ describe("App", () => {
   it("renders the projects route by default", async () => {
     render(<App />);
     expect(
-      await screen.findByRole("heading", { name: /my projects/i })
+      await screen.findByRole("heading", { name: /recent projects/i })
     ).toBeInTheDocument();
   });
 });

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { type CSSProperties, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AppScaffold } from "../../components/layout/AppScaffold";
 import { Button } from "../../components/ui/Button";
@@ -9,25 +9,101 @@ import {
   DropdownMenuSeparator
 } from "../../components/ui/DropdownMenu";
 import { Panel } from "../../components/ui/Panel";
-import { ProgressBar } from "../../components/ui/ProgressBar";
-import { StatusBadge } from "../../components/ui/StatusBadge";
-import { Tabs, TabsList, TabsTrigger } from "../../components/ui/Tabs";
-import { ChipIcon, KebabIcon, PlusIcon } from "../../components/ui/icons";
-import { formatTimestamp } from "../../lib/date-format";
+import { KebabIcon, PlusIcon } from "../../components/ui/icons";
 import { isTauriRuntime } from "../../lib/runtime";
-import type { WorkspaceProject } from "../../types/domain";
-import { deriveProjectStatus, getProjectProgress } from "./project-progress";
+import { getProjectProgress, type ProjectProgress } from "./project-progress";
 import { useWorkspaceStore } from "./project-store";
 
-const filterPills = ["All Projects", "Recent", "Ready to generate"] as const;
-type ProjectFilter = (typeof filterPills)[number];
+type ProjectTaskState = "not-started" | "in-progress" | "completed";
+type ProgressRingStyle = CSSProperties & { "--project-progress": string };
 
-const RECENT_PROJECT_LIMIT = 5;
+interface ProjectCardTaskProgress {
+  completedCount: number;
+  totalCount: number;
+  percentComplete: number;
+}
 
-function getVisibleProjectStatus(project: WorkspaceProject) {
-  return deriveProjectStatus(
-    getProjectProgress(project),
-    Boolean(project.lastExportedAt)
+function getProjectCardTaskProgress(
+  progress: ProjectProgress
+): ProjectCardTaskProgress {
+  const taskSteps = progress.steps.filter((step) => step.id !== "identity");
+  const hasUserProgress = taskSteps.some(
+    (step) => step.id !== "validation" && step.status !== "empty"
+  );
+  const completedCount = hasUserProgress
+    ? taskSteps.filter((step) => step.status === "complete").length
+    : 0;
+  const totalCount = taskSteps.length;
+
+  return {
+    completedCount,
+    totalCount,
+    percentComplete:
+      totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0
+  };
+}
+
+function getProjectTaskState(
+  taskProgress: ProjectCardTaskProgress
+): ProjectTaskState {
+  if (taskProgress.completedCount === 0) {
+    return "not-started";
+  }
+
+  if (taskProgress.completedCount === taskProgress.totalCount) {
+    return "completed";
+  }
+
+  return "in-progress";
+}
+
+function getPreviewVariant(index: number) {
+  return (index % 3) + 1;
+}
+
+function renderPcbPreview(variant: number) {
+  return (
+    <div className="project-preview__board" aria-hidden="true">
+      <span className="project-preview__chip project-preview__chip--main" />
+      <span className="project-preview__chip project-preview__chip--aux" />
+      <span className="project-preview__module" />
+      <span className="project-preview__trace project-preview__trace--a" />
+      <span className="project-preview__trace project-preview__trace--b" />
+      <span className="project-preview__trace project-preview__trace--c" />
+      <span className="project-preview__trace project-preview__trace--d" />
+      <span className="project-preview__via project-preview__via--a" />
+      <span className="project-preview__via project-preview__via--b" />
+      <span className="project-preview__via project-preview__via--c" />
+      <span className="project-preview__via project-preview__via--d" />
+      {variant === 2 ? (
+        <span className="project-preview__trace project-preview__trace--e" />
+      ) : null}
+      {variant === 3 ? (
+        <span className="project-preview__module project-preview__module--wide" />
+      ) : null}
+    </div>
+  );
+}
+
+function ProjectProgressRing({
+  percentComplete,
+  state
+}: {
+  percentComplete: number;
+  state: ProjectTaskState;
+}) {
+  const ringStyle: ProgressRingStyle = {
+    "--project-progress": `${percentComplete}%`
+  };
+
+  return (
+    <span
+      className={`project-progress-ring project-progress-ring--${state}`}
+      style={ringStyle}
+      aria-label={`${percentComplete}% complete`}
+    >
+      <span className="project-progress-ring__value">{percentComplete}%</span>
+    </span>
   );
 }
 
@@ -46,8 +122,6 @@ export function ProjectsPage() {
   const exportProject = useWorkspaceStore((state) => state.exportProject);
   const isDesktopRuntime = isTauriRuntime();
   const isBusy = isSaving || isExporting;
-  const [activeFilter, setActiveFilter] =
-    useState<ProjectFilter>("All Projects");
   const [searchValue, setSearchValue] = useState("");
   const [pendingDelete, setPendingDelete] = useState<{
     projectId: string;
@@ -56,38 +130,22 @@ export function ProjectsPage() {
 
   const normalizedSearch = searchValue.trim().toLowerCase();
 
-  const filteredProjects = useMemo(() => {
-    const projectsByFilter = (() => {
-      switch (activeFilter) {
-        case "Recent":
-          return [...projects]
-            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-            .slice(0, RECENT_PROJECT_LIMIT);
-        case "Ready to generate":
-          return projects.filter(
-            (project) =>
-              getVisibleProjectStatus(project) === "Ready to Generate"
-          );
-        case "All Projects":
-        default:
-          return projects;
-      }
-    })();
-
+  const visibleProjects = useMemo(() => {
+    const recent = [...projects].sort((a, b) =>
+      b.updatedAt.localeCompare(a.updatedAt)
+    );
     if (!normalizedSearch) {
-      return projectsByFilter;
+      return recent;
     }
-
-    return projectsByFilter.filter((project) =>
+    return recent.filter((project) =>
       [project.name, project.id, project.controller.name, project.controller.id]
         .join(" ")
         .toLowerCase()
         .includes(normalizedSearch)
     );
-  }, [activeFilter, normalizedSearch, projects]);
+  }, [normalizedSearch, projects]);
 
   const trimmedSearch = searchValue.trim();
-  const hasSearch = trimmedSearch.length > 0;
 
   async function handleOpenProject(projectId: string) {
     await openProject(projectId);
@@ -141,62 +199,10 @@ export function ProjectsPage() {
       searchPlaceholder="Search projects, controllers, or ids..."
       searchValue={searchValue}
       onSearchChange={setSearchValue}
-      inspector={
-        <>
-          <Panel
-            eyebrow="Status legend"
-            title="Progress at a glance"
-            description="Project cards mirror these statuses so unfinished work is visible before opening a workspace."
-          >
-            <div className="stack-sm">
-              <StatusBadge label="Components Selected" />
-              <StatusBadge label="Pin Mapping Incomplete" />
-              <StatusBadge label="Ready to Generate" />
-              <StatusBadge label="Has Conflicts" />
-            </div>
-          </Panel>
-
-          <Panel
-            eyebrow="Starter templates"
-            title="Skip the blank slate"
-            description="Templates preselect a controller, voltage domain, and a suggested device list."
-          >
-            <ul className="list-reset stack-sm">
-              <li className="inspector-row">
-                <strong>STM32 flight controller</strong>
-                <span>STM32F405 + IMU + barometer</span>
-              </li>
-              <li className="inspector-row">
-                <strong>RP2040 utility board</strong>
-                <span>USB bridge + debug header</span>
-              </li>
-              <li className="inspector-row">
-                <strong>STM32H7 data logger</strong>
-                <span>High-throughput logging + flash storage</span>
-              </li>
-            </ul>
-            <div className="button-group">
-              <Link className="button button--secondary" to="/templates">
-                Browse templates
-              </Link>
-            </div>
-          </Panel>
-        </>
-      }
+      showNewProjectButton={false}
     >
       <div className="page-stack">
-        <section className="page-hero">
-          <div>
-            <p className="eyebrow">Project workspace</p>
-            <h1 className="page-title">My Projects</h1>
-            <p className="page-subtitle">
-              Create and manage hardware starter projects before opening KiCad.
-            </p>
-          </div>
-          <Link className="button button--primary" to="/projects/new">
-            Start a new design
-          </Link>
-        </section>
+        <h1 className="page-title">Recent Projects</h1>
 
         {errorMessage ? (
           <Panel>
@@ -204,34 +210,19 @@ export function ProjectsPage() {
           </Panel>
         ) : null}
 
-        {exportResult ? (
+        {exportResult && exportResult.kind === "download-url" ? (
           <Panel title="Export ready" description={exportResult.message}>
-            {exportResult.kind === "download-url" ? (
-              <div className="button-group">
-                <a
-                  className="button button--secondary"
-                  download={exportResult.fileName}
-                  href={exportResult.target}
-                >
-                  Download JSON
-                </a>
-              </div>
-            ) : null}
+            <div className="button-group">
+              <a
+                className="button button--secondary"
+                download={exportResult.fileName}
+                href={exportResult.target}
+              >
+                Download JSON
+              </a>
+            </div>
           </Panel>
         ) : null}
-
-        <Tabs
-          value={activeFilter}
-          onValueChange={(value) => setActiveFilter(value as ProjectFilter)}
-        >
-          <TabsList aria-label="Filter projects">
-            {filterPills.map((pill) => (
-              <TabsTrigger key={pill} value={pill}>
-                {pill}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
 
         {isLoading && projects.length === 0 ? (
           <Panel
@@ -240,174 +231,120 @@ export function ProjectsPage() {
           />
         ) : null}
 
-        {!isLoading && projects.length === 0 ? (
+        {projects.length > 0 && visibleProjects.length === 0 ? (
           <Panel
-            title="No projects yet"
-            description="Create your first hardware starter project, choose a controller, and begin defining the device inventory."
-          >
-            <div className="button-group">
-              <Link className="button button--primary" to="/projects/new">
-                Create New Project
-              </Link>
-            </div>
-          </Panel>
-        ) : null}
-
-        {projects.length > 0 && filteredProjects.length === 0 ? (
-          <Panel
-            title={
-              hasSearch
-                ? `No projects match "${trimmedSearch}"`
-                : `No projects match "${activeFilter}"`
-            }
-            description={
-              hasSearch
-                ? "Search checks project name, controller, and project id inside the active filter."
-                : activeFilter === "Ready to generate"
-                  ? "Finish pin mapping on a project to surface it here."
-                  : "Try a different filter to see more projects."
-            }
+            title={`No projects match "${trimmedSearch}"`}
+            description="Search checks project name, controller, and project id."
           >
             <div className="button-group">
               <Button
-                onClick={() => {
-                  if (hasSearch) {
-                    setSearchValue("");
-                    return;
-                  }
-                  setActiveFilter("All Projects");
-                }}
+                onClick={() => setSearchValue("")}
                 type="button"
                 variant="secondary"
               >
-                {hasSearch ? "Clear search" : "Show all projects"}
+                Clear search
               </Button>
             </div>
           </Panel>
         ) : null}
 
-        {filteredProjects.length > 0 ? (
-          <section className="cards-grid">
-            {filteredProjects.map((project) => {
+        {!isLoading && (visibleProjects.length > 0 || projects.length === 0) ? (
+          <section className="project-gallery">
+            {visibleProjects.map((project, index) => {
               const progress = getProjectProgress(project);
-              const status = deriveProjectStatus(
-                progress,
-                Boolean(project.lastExportedAt)
-              );
+              const taskProgress = getProjectCardTaskProgress(progress);
+              const taskState = getProjectTaskState(taskProgress);
+              const previewVariant = getPreviewVariant(index);
 
               return (
-                <article key={project.id} className="project-card">
-                  <header className="project-card__header">
-                    <div className="project-card__heading">
-                      <span className="icon-tile" aria-hidden="true">
-                        <ChipIcon />
-                      </span>
-                      <div>
-                        <h2>{project.name}</h2>
-                        <p className="project-card__mcu">
-                          {project.controller.name} ·{" "}
-                          {project.components.length} devices ·{" "}
-                          {project.connections.length} interfaces
-                        </p>
-                      </div>
-                    </div>
-                    <div className="project-card__header-actions">
-                      <DropdownMenu
-                        trigger={
-                          <button
-                            className="button button--tertiary button--icon"
-                            type="button"
-                            aria-label={`Actions for ${project.name}`}
-                          >
-                            <KebabIcon />
-                          </button>
+                <article
+                  key={project.id}
+                  className={`project-tile project-tile--${taskState}`}
+                >
+                  <button
+                    type="button"
+                    className="project-tile__open"
+                    disabled={isBusy}
+                    aria-label={`Open ${project.name}`}
+                    onClick={() => void handleOpenProject(project.id)}
+                  />
+                  <div
+                    className={`project-preview project-preview--variant-${previewVariant}`}
+                  >
+                    {renderPcbPreview(previewVariant)}
+                    <ProjectProgressRing
+                      percentComplete={taskProgress.percentComplete}
+                      state={taskState}
+                    />
+                  </div>
+                  <h2 className="project-tile__title">{project.name}</h2>
+                  <div className="project-tile__menu">
+                    <DropdownMenu
+                      trigger={
+                        <button
+                          className="button button--tertiary button--icon"
+                          type="button"
+                          aria-label={`Actions for ${project.name}`}
+                        >
+                          <KebabIcon />
+                        </button>
+                      }
+                    >
+                      <DropdownMenuItem
+                        disabled={isBusy}
+                        onSelect={() =>
+                          void handleDuplicateProject(project.id, project.name)
                         }
                       >
-                        <DropdownMenuItem
-                          disabled={isBusy}
-                          onSelect={() =>
-                            void handleDuplicateProject(
-                              project.id,
-                              project.name
-                            )
-                          }
-                        >
-                          Duplicate
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          disabled={isBusy}
-                          onSelect={() => void handleExportProject(project.id)}
-                        >
-                          Export bundle
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          disabled={isBusy}
-                          onSelect={() =>
-                            void handleRenameProject(project.id, project.name)
-                          }
-                        >
-                          Rename
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          destructive
-                          disabled={isBusy || !isDesktopRuntime}
-                          title={
-                            isDesktopRuntime
-                              ? undefined
-                              : "Open the desktop app to delete projects."
-                          }
-                          onSelect={() =>
-                            handleDeleteProject(project.id, project.name)
-                          }
-                        >
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenu>
-                    </div>
-                  </header>
-
-                  <div className="project-card__status">
-                    <StatusBadge label={status} />
+                        Duplicate
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        disabled={isBusy}
+                        onSelect={() => void handleExportProject(project.id)}
+                      >
+                        Export bundle
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        disabled={isBusy}
+                        onSelect={() =>
+                          void handleRenameProject(project.id, project.name)
+                        }
+                      >
+                        Rename
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        destructive
+                        disabled={isBusy || !isDesktopRuntime}
+                        title={
+                          isDesktopRuntime
+                            ? undefined
+                            : "Open the desktop app to delete projects."
+                        }
+                        onSelect={() =>
+                          handleDeleteProject(project.id, project.name)
+                        }
+                      >
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenu>
                   </div>
-
-                  {project.description ? (
-                    <p className="project-card__summary">
-                      {project.description}
-                    </p>
-                  ) : null}
-
-                  <ProgressBar
-                    label="Plan complete"
-                    value={progress.percentComplete}
-                  />
-
-                  <footer className="project-card__footer">
-                    <span className="project-card__edited">
-                      Edited {formatTimestamp(project.updatedAt)}
-                    </span>
-                    <Button
-                      disabled={isBusy}
-                      onClick={() => void handleOpenProject(project.id)}
-                      type="button"
-                      variant="secondary"
-                    >
-                      Open
-                    </Button>
-                  </footer>
                 </article>
               );
             })}
 
             <Link
-              className="project-card project-card--ghost"
+              className="project-card--new"
               to="/projects/new"
+              aria-label="Create new project"
             >
-              <span className="icon-tile" aria-hidden="true">
-                <PlusIcon />
+              <span className="project-preview project-preview--new">
+                {renderPcbPreview(1)}
+                <span className="project-card--new__plus" aria-hidden="true">
+                  <PlusIcon />
+                </span>
               </span>
-              <strong>Start New Project</strong>
-              <span>Select a controller to begin</span>
+              <strong>New Project</strong>
             </Link>
           </section>
         ) : null}

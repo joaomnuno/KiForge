@@ -26,10 +26,7 @@ export function AppSidebar({ items, activeKey }: AppSidebarProps) {
     <aside className="sidebar">
       <div className="sidebar__brand">
         <div className="sidebar__brand-mark">KF</div>
-        <div>
-          <p className="sidebar__headline">KiForge</p>
-          <p className="sidebar__caption">Hardware planning workspace</p>
-        </div>
+        <p className="sidebar__headline">KiForge</p>
       </div>
 
       <nav className="sidebar__nav" aria-label="Primary navigation">
@@ -50,11 +47,6 @@ export function AppSidebar({ items, activeKey }: AppSidebarProps) {
           );
         })}
       </nav>
-
-      <div className="sidebar__footer">
-        <p className="sidebar__caption">Desktop workspace</p>
-        <p className="sidebar__support">Windows, macOS, Linux</p>
-      </div>
     </aside>
   );
 }

@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { getRuntimeLabel } from "../../lib/runtime";
 import { GearIcon, PlusIcon, SearchIcon } from "../ui/icons";
 import { AccountMenu } from "./AccountMenu";
 
@@ -7,6 +6,7 @@ interface TopToolbarProps {
   searchPlaceholder?: string;
   searchValue?: string;
   onSearchChange?: (value: string) => void;
+  showNewProjectButton?: boolean;
 }
 
 const unsupportedSearchPlaceholder =
@@ -15,14 +15,14 @@ const unsupportedSearchPlaceholder =
 export function TopToolbar({
   searchPlaceholder,
   searchValue,
-  onSearchChange
+  onSearchChange,
+  showNewProjectButton = true
 }: TopToolbarProps) {
   const searchEnabled = onSearchChange !== undefined;
 
   return (
     <header className="topbar">
       <div className="topbar__group">
-        <span className="topbar__brand">KiForge</span>
         <label className="topbar__search">
           <span className="topbar__search-icon">
             <SearchIcon />
@@ -48,7 +48,6 @@ export function TopToolbar({
       </div>
 
       <div className="topbar__meta">
-        <span className="runtime-pill">{getRuntimeLabel()}</span>
         <Link
           className="button button--tertiary button--icon"
           to="/settings"
@@ -56,10 +55,12 @@ export function TopToolbar({
         >
           <GearIcon />
         </Link>
-        <Link className="button button--primary" to="/projects/new">
-          <PlusIcon width={16} height={16} />
-          New Project
-        </Link>
+        {showNewProjectButton ? (
+          <Link className="button button--primary" to="/projects/new">
+            <PlusIcon width={16} height={16} />
+            New Project
+          </Link>
+        ) : null}
         <AccountMenu />
       </div>
     </header>
