@@ -1135,7 +1135,9 @@ button {
 
 /* ---- Responsive ------------------------------------------------------ */
 
-@media (max-width: 1200px) {
+/* Keep the inspector beside the main column down to the minimum supported
+   window (1180px); only stack it below on genuinely narrow viewports. */
+@media (max-width: 1100px) {
   .workspace--with-inspector {
     grid-template-columns: 1fr;
   }

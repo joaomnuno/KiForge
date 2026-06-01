@@ -312,7 +312,6 @@ export function ProjectsPage() {
                       </div>
                     </div>
                     <div className="project-card__header-actions">
-                      <StatusBadge label={status} />
                       <DropdownMenu
                         trigger={
                           <button
@@ -367,6 +366,10 @@ export function ProjectsPage() {
                       </DropdownMenu>
                     </div>
                   </header>
+
+                  <div className="project-card__status">
+                    <StatusBadge label={status} />
+                  </div>
 
                   {project.description ? (
                     <p className="project-card__summary">

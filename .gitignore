@@ -24,3 +24,6 @@ skills-lock.json
 
 # Agent worktrees (transient)
 .claude/worktrees/
+
+# Visual-QA screenshots (transient)
+.screenshots/

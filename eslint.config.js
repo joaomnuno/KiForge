@@ -36,5 +36,15 @@ export default tseslint.config(
         { allowConstantExport: true }
       ]
     }
+  },
+  {
+    files: ["scripts/**/*.{js,mjs}"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "module",
+      globals: {
+        ...globals.node
+      }
+    }
   }
 );
