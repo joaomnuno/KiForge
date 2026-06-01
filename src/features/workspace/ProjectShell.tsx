@@ -9,6 +9,7 @@ import {
   pickExportDestination,
   rememberExportDestination
 } from "../export/export-destination";
+import { revealExportLocation } from "../export/open-export-location";
 import { useWorkspaceStore } from "../projects/project-store";
 import {
   deriveProjectStatus,
@@ -60,6 +61,10 @@ export function ProjectShell() {
       : isExporting
         ? "Export is already running"
         : null;
+  const exportedHere =
+    exportResult != null &&
+    exportResult.projectId === currentProject.id &&
+    exportResult.kind === "file-path";
   const handleExportClick = async () => {
     if (!canExportInRuntime) {
       return;
@@ -129,6 +134,15 @@ export function ProjectShell() {
           ) : (
             exportButton
           )}
+          {exportedHere ? (
+            <Button
+              variant="secondary"
+              onClick={() => void revealExportLocation(exportResult.target)}
+              title="Reveal the exported KiCad bundle in your file manager"
+            >
+              Open folder
+            </Button>
+          ) : null}
         </div>
       </header>
 

@@ -9,6 +9,7 @@ interface AppScaffoldProps {
   searchPlaceholder?: string;
   searchValue?: string;
   onSearchChange?: (value: string) => void;
+  showNewProjectButton?: boolean;
   projectStrip?: {
     name: string;
     controller: string;
@@ -26,6 +27,7 @@ export function AppScaffold({
   searchPlaceholder,
   searchValue,
   onSearchChange,
+  showNewProjectButton,
   projectStrip,
   inspector,
   children
@@ -38,6 +40,7 @@ export function AppScaffold({
           searchPlaceholder={searchPlaceholder}
           searchValue={searchValue}
           onSearchChange={onSearchChange}
+          showNewProjectButton={showNewProjectButton}
         />
         {projectStrip ? <ProjectStrip {...projectStrip} /> : null}
         <div
