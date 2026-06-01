@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from "react";
 import clsx from "clsx";
 import "./Button.css";
 
-type ButtonVariant = "primary" | "secondary" | "ghost";
+type ButtonVariant = "primary" | "secondary" | "ghost" | "tertiary";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;

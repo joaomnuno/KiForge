@@ -1,4 +1,5 @@
 import { NavLink } from "react-router-dom";
+import clsx from "clsx";
 import type {
   ProjectProgress,
   ProjectStepId
@@ -10,42 +11,65 @@ interface ProjectProgressStripProps {
 }
 
 export function ProjectProgressStrip({ progress }: ProjectProgressStripProps) {
+  const steps = progress.steps.filter((step) => step.id !== "export");
+  const exportStep = progress.steps.find((step) => step.id === "export");
+
   return (
     <nav className="progress-strip" aria-label="Project progress">
-      <div className="progress-strip__overall">
-        <span className="progress-strip__percent">
-          {progress.percentComplete}%
-        </span>
-        <span className="progress-strip__overall-label">
-          {progress.completedCount} of {progress.totalCount} done
-        </span>
-      </div>
       <ol className="progress-strip__steps">
-        {progress.steps.map((step) => {
-          const routeHint = getStepRouteHint(step.id);
-          return (
-            <li
-              key={step.id}
-              className={`progress-strip__step progress-strip__step--${step.status}`}
+        {steps.map((step, index) => (
+          <li
+            key={step.id}
+            className={clsx(
+              "progress-strip__step",
+              `progress-strip__step--${step.status}`
+            )}
+          >
+            <NavLink
+              to={step.href}
+              end
+              title={getStepRouteHint(step.id) ?? undefined}
+              className={({ isActive }) =>
+                clsx(
+                  "progress-strip__link",
+                  isActive && "progress-strip__link--active"
+                )
+              }
             >
-              <NavLink
-                to={step.href}
-                className={({ isActive }) =>
-                  isActive
-                    ? "progress-strip__link progress-strip__link--active"
-                    : "progress-strip__link"
-                }
-                title={routeHint ?? undefined}
-                end
-              >
-                <span className="progress-strip__dot" aria-hidden />
+              <span className="progress-strip__index" aria-hidden>
+                {index + 1}
+              </span>
+              <span className="progress-strip__text">
                 <span className="progress-strip__label">{step.label}</span>
                 <span className="progress-strip__summary">{step.summary}</span>
-              </NavLink>
-            </li>
-          );
-        })}
+              </span>
+            </NavLink>
+          </li>
+        ))}
       </ol>
+
+      {exportStep ? (
+        <NavLink
+          to={exportStep.href}
+          end
+          title="Export the KiCad starter bundle from the project header."
+          className={({ isActive }) =>
+            clsx(
+              "progress-strip__export",
+              `progress-strip__export--${exportStep.status}`,
+              isActive && "progress-strip__export--active"
+            )
+          }
+        >
+          <span className="progress-strip__dot" aria-hidden />
+          <span className="progress-strip__text">
+            <span className="progress-strip__label">Export</span>
+            <span className="progress-strip__summary">
+              {exportStep.summary}
+            </span>
+          </span>
+        </NavLink>
+      ) : null}
     </nav>
   );
 }

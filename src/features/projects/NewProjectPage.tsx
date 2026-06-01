@@ -5,16 +5,47 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { AppScaffold } from "../../components/layout/AppScaffold";
 import { Button } from "../../components/ui/Button";
 import { Panel } from "../../components/ui/Panel";
+import { ProtocolBadge } from "../../components/ui/ProtocolBadge";
+import { Select, type SelectOption } from "../../components/ui/Select";
+import { SpecGrid, SpecRow } from "../../components/ui/SpecGrid";
+import { StatusDot } from "../../components/ui/StatusDot";
+import { CpuIcon } from "../../components/ui/icons";
 import { catalog } from "../catalog/catalog";
 import { findProjectTemplate } from "../templates/templates-catalog";
 import { getInitialControllerId } from "./project-mappers";
 import { createProjectInputSchema } from "./project-schemas";
 import { useWorkspaceStore } from "./project-store";
-import type { CreateProjectInput } from "../../types/domain";
+import type {
+  ControllerCatalogEntry,
+  CreateProjectInput,
+  PlannerProtocol
+} from "../../types/domain";
 
 interface NewProjectLocationState {
   templateId?: string;
 }
+
+function pinCountFromPackage(packageName: string): number | null {
+  const match = packageName.match(/(\d+)\s*$/);
+  return match ? Number(match[1]) : null;
+}
+
+function interfaceCount(
+  controller: ControllerCatalogEntry,
+  protocol: PlannerProtocol
+): number {
+  return controller.interfaces.filter((entry) => entry.protocol === protocol)
+    .length;
+}
+
+const controllerOptions: SelectOption[] = catalog.controllers.map(
+  (controller) => ({
+    value: controller.id,
+    label: controller.name,
+    description: `${controller.packageName} · ${controller.voltage}`,
+    keywords: controller.protocols.join(" ")
+  })
+);
 
 export function NewProjectPage() {
   const navigate = useNavigate();
@@ -32,6 +63,7 @@ export function NewProjectPage() {
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors }
   } = useForm<CreateProjectInput>({
     resolver: zodResolver(createProjectInputSchema),
@@ -73,67 +105,91 @@ export function NewProjectPage() {
     navigate("/workspace/components");
   }
 
+  const pinCount = selectedController
+    ? pinCountFromPackage(selectedController.packageName)
+    : null;
+
   return (
     <AppScaffold
       activeNav="projects"
       inspector={
-        <>
-          {selectedController ? (
+        selectedController ? (
+          <>
             <Panel
               eyebrow="Selected controller"
               title={selectedController.name}
-              description={selectedController.notes}
             >
-              <dl className="fact-grid">
-                <div>
-                  <dt>Package</dt>
-                  <dd>{selectedController.packageName}</dd>
-                </div>
-                <div>
-                  <dt>Voltage</dt>
-                  <dd>{selectedController.voltage}</dd>
-                </div>
-                <div>
-                  <dt>Interfaces</dt>
-                  <dd>{selectedController.interfaces.length}</dd>
-                </div>
-              </dl>
+              <div
+                className="package-preview"
+                role="img"
+                aria-label={`${selectedController.packageName} package`}
+              >
+                <CpuIcon width={34} height={34} />
+                <span className="package-preview__name">
+                  {selectedController.packageName}
+                </span>
+              </div>
+
+              <SpecGrid>
+                {pinCount !== null ? (
+                  <SpecRow label="Pins" value={`${pinCount}`} />
+                ) : null}
+                <SpecRow
+                  label="Package"
+                  value={selectedController.packageName}
+                />
+                <SpecRow
+                  label="SPI"
+                  value={`${interfaceCount(selectedController, "SPI")}`}
+                />
+                <SpecRow
+                  label="I2C"
+                  value={`${interfaceCount(selectedController, "I2C")}`}
+                />
+                <SpecRow
+                  label="UART"
+                  value={`${interfaceCount(selectedController, "UART")}`}
+                />
+                <SpecRow label="Voltage" value={selectedController.voltage} />
+              </SpecGrid>
 
               <div className="chip-row">
                 {selectedController.protocols.map((protocol) => (
-                  <span key={protocol} className="chip">
-                    {protocol}
-                  </span>
+                  <ProtocolBadge key={protocol} protocol={protocol} />
                 ))}
               </div>
-            </Panel>
-          ) : null}
 
-          <Panel
-            eyebrow="Setup notes"
-            title="What this page locks in"
-            description="Identity, controller choice, voltage domain, and output target are confirmed here before you add devices."
-          >
-            <ul className="list-reset stack-sm">
-              <li className="inspector-row">
-                <strong>Controller choice</strong>
-                <span>
-                  Drives interface availability and pin candidates later.
-                </span>
-              </li>
-              <li className="inspector-row">
-                <strong>Template</strong>
-                <span>
-                  Preselects defaults but every field stays editable here.
-                </span>
-              </li>
-              <li className="inspector-row">
-                <strong>Output target</strong>
-                <span>Defaults to a KiCad starter project bundle.</span>
-              </li>
-            </ul>
-          </Panel>
-        </>
+              <div className="inspector-callout">
+                <StatusDot tone="success" label="Verified & available" />
+              </div>
+
+              {selectedController.notes ? (
+                <p className="panel__description">{selectedController.notes}</p>
+              ) : null}
+            </Panel>
+
+            <Panel eyebrow="Setup notes" title="What this page locks in">
+              <ul className="list-reset stack-sm">
+                <li className="inspector-row">
+                  <strong>Controller choice</strong>
+                  <span>
+                    Drives interface availability and pin candidates later.
+                  </span>
+                </li>
+                <li className="inspector-row">
+                  <strong>Template</strong>
+                  <span>
+                    Preselects defaults but every field stays editable here.
+                  </span>
+                </li>
+                <li className="inspector-row">
+                  <strong>Output target</strong>
+                  <span>Defaults to a KiCad starter project bundle.</span>
+                </li>
+              </ul>
+            </Panel>
+          </>
+        ) : null
       }
     >
       <div className="page-stack page-stack--narrow">
@@ -149,7 +205,7 @@ export function NewProjectPage() {
 
         <Panel>
           <form className="form-grid" onSubmit={handleSubmit(onSubmit)}>
-            <label className="field">
+            <label className="field field--full">
               <span>Project name</span>
               <input {...register("name")} className="field__control" />
               {errors.name ? (
@@ -171,16 +227,18 @@ export function NewProjectPage() {
               ) : null}
             </label>
 
-            <label className="field">
-              <span>Target controller</span>
-              <select {...register("controllerId")} className="field__control">
-                {catalog.controllers.map((controller) => (
-                  <option key={controller.id} value={controller.id}>
-                    {controller.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="field field--full">
+              <span id="controller-label">Target controller</span>
+              <Select
+                options={controllerOptions}
+                value={selectedControllerId}
+                onValueChange={(value) =>
+                  setValue("controllerId", value, { shouldValidate: true })
+                }
+                labelId="controller-label"
+                searchPlaceholder="Search controllers…"
+              />
+            </div>
 
             <label className="field">
               <span>Project template</span>
@@ -202,7 +260,7 @@ export function NewProjectPage() {
               </select>
             </label>
 
-            <label className="field">
+            <label className="field field--full">
               <span>Output target</span>
               <select {...register("outputTarget")} className="field__control">
                 <option>Generate KiCad starter project</option>

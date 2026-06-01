@@ -1,0 +1,120 @@
+.select {
+  position: relative;
+  width: 100%;
+}
+
+.select__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-high);
+  color: var(--text);
+  padding: 11px 14px;
+  text-align: left;
+  outline: 2px solid transparent;
+  transition: outline-color 120ms ease;
+}
+
+.select__trigger:focus-visible {
+  outline-color: var(--focus-ring);
+}
+
+.select__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select__value--placeholder {
+  color: var(--text-subtle);
+}
+
+.select__caret {
+  flex: 0 0 auto;
+  color: var(--text-subtle);
+  font-size: 0.8rem;
+}
+
+.select__panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  background: var(--surface-highest);
+  box-shadow: var(--shadow-overlay);
+}
+
+.select__search {
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-low);
+  color: var(--text);
+  padding: 9px 12px;
+  outline: 2px solid transparent;
+  transition: outline-color 120ms ease;
+}
+
+.select__search:focus,
+.select__search:focus-visible {
+  outline-color: var(--focus-ring);
+}
+
+.select__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.select__option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  padding: 9px 12px;
+}
+
+.select__option--active {
+  background: var(--surface-high);
+}
+
+.select__option--selected {
+  color: var(--primary);
+}
+
+.select__option-label {
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+}
+
+.select__option-desc {
+  color: var(--text-subtle);
+  font-size: 0.76rem;
+}
+
+.select__empty {
+  padding: 10px 12px;
+  color: var(--text-subtle);
+  font-size: 0.84rem;
+}

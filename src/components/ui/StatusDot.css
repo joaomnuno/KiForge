@@ -1,0 +1,39 @@
+.status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.status-dot__mark {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dot, var(--text-subtle));
+  flex: 0 0 auto;
+}
+
+.status-dot__label {
+  line-height: 1;
+}
+
+.status-dot--success {
+  --dot: var(--success);
+}
+
+.status-dot--warning {
+  --dot: var(--warning);
+}
+
+.status-dot--error {
+  --dot: var(--error);
+}
+
+.status-dot--primary {
+  --dot: var(--primary);
+}
+
+.status-dot--neutral {
+  --dot: var(--text-subtle);
+}

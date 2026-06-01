@@ -10,9 +10,9 @@
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  padding: 18px 28px;
-  background: rgba(28, 27, 27, 0.92);
-  border-bottom: 1px solid var(--outline-ghost);
+  padding: 16px 28px;
+  background: var(--surface-low);
+  box-shadow: inset 0 -1px 0 var(--outline-ghost);
 }
 
 .project-shell__identity {
@@ -27,38 +27,52 @@
   align-items: center;
   gap: 6px;
   padding: 8px 12px;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   color: var(--text-subtle);
-  background: rgba(53, 53, 52, 0.4);
+  background: var(--surface-high);
   font-size: 0.86rem;
   transition:
     color 120ms ease,
-    background 120ms ease,
-    transform 120ms ease;
+    background 120ms ease;
 }
 
 .project-shell__back:hover {
   color: var(--text);
-  background: rgba(53, 53, 52, 0.72);
-  transform: translateY(-1px);
+  background: var(--surface-highest);
 }
 
 .project-shell__identity h1 {
   margin: 0;
   font-size: 1.05rem;
   font-weight: 700;
+  font-family: var(--font-display);
 }
 
 .project-shell__identity p {
   margin: 4px 0 0;
   color: var(--text-subtle);
-  font-size: 0.86rem;
+  font-size: 0.84rem;
+  font-family: var(--font-mono);
 }
 
 .project-shell__actions {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.project-shell__percent {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-family: var(--font-mono);
+  color: var(--text-subtle);
+  font-size: 0.78rem;
+}
+
+.project-shell__percent strong {
+  color: var(--primary);
+  font-size: 1rem;
 }
 
 .project-shell__main {
@@ -82,8 +96,10 @@
 
 .project-shell__inspector {
   min-height: 0;
-  padding: 24px;
+  padding: 24px 22px;
   overflow: auto;
-  background: rgba(19, 19, 19, 0.6);
-  border-left: 1px solid var(--outline-ghost);
+  background: var(--surface-high);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }

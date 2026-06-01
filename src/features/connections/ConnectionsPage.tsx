@@ -1,17 +1,21 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "../../components/ui/Button";
 import { Panel } from "../../components/ui/Panel";
+import { ProgressBar } from "../../components/ui/ProgressBar";
+import { ProtocolBadge } from "../../components/ui/ProtocolBadge";
 import { StatusBadge } from "../../components/ui/StatusBadge";
+import { StatusDot } from "../../components/ui/StatusDot";
+import { PlusIcon } from "../../components/ui/icons";
 import {
   autoAssignDraft,
   buildConnectionDraft,
   buildConnectionRecordFromDraft,
   getAllowedBusModes,
   getCompatibleProtocolOptions,
-  getDraftIssues,
   getDraftSignalRows,
   getInterfaceOptions,
   getAvailableOptionalSignals,
+  getProjectValidationSummary,
   normalizeConnectionDraft,
   type ConnectionDraft
 } from "./planner";
@@ -124,11 +128,14 @@ export function ConnectionsPage() {
     [currentProject, draft]
   );
 
-  const draftIssues = useMemo(
-    () =>
-      currentProject && draft ? getDraftIssues(currentProject, draft) : [],
-    [currentProject, draft]
+  const summary = useMemo(
+    () => (currentProject ? getProjectValidationSummary(currentProject) : null),
+    [currentProject]
   );
+
+  const assignedSignalCount = signalRows.filter(
+    (row) => row.selectedPin
+  ).length;
 
   function updateDraft(
     mutator: (currentDraft: ConnectionDraft) => ConnectionDraft
@@ -209,7 +216,7 @@ export function ConnectionsPage() {
           eyebrow="Connection inspector"
           title={
             activeComponent
-              ? `${activeComponent.instanceName}${draft?.protocol ? ` | ${draft.protocol}` : ""}`
+              ? `${activeComponent.instanceName}${draft?.protocol ? ` · ${draft.protocol}` : ""}`
               : "No device selected"
           }
           description={
@@ -219,42 +226,64 @@ export function ConnectionsPage() {
           }
         >
           {signalRows.length === 0 ? (
-            <p>No signal rows yet.</p>
+            <p className="panel__description">No signal rows yet.</p>
           ) : (
-            <table className="signal-table">
-              <thead>
-                <tr>
-                  <th>Signal</th>
-                  <th>Pin</th>
-                  <th>Options</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {signalRows.map((row) => (
-                  <tr key={row.signal}>
-                    <td>{row.signal}</td>
-                    <td>{row.selectedPin || "Unassigned"}</td>
-                    <td>{row.candidates.length}</td>
-                    <td>{row.status}</td>
+            <>
+              <ProgressBar
+                label="Signals assigned"
+                value={assignedSignalCount}
+                max={signalRows.length}
+                tone={
+                  signalRows.some((row) => row.status === "Conflict")
+                    ? "error"
+                    : "primary"
+                }
+              />
+              <table className="signal-table">
+                <thead>
+                  <tr>
+                    <th>Signal</th>
+                    <th>Pin</th>
+                    <th>Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {signalRows.map((row) => (
+                    <tr key={row.signal}>
+                      <td>{row.signal}</td>
+                      <td>{row.selectedPin || "—"}</td>
+                      <td>
+                        <StatusDot
+                          tone={
+                            row.status === "Conflict"
+                              ? "error"
+                              : row.status === "Valid"
+                                ? "success"
+                                : "warning"
+                          }
+                          label={row.status}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
           )}
         </Panel>
 
         <Panel
-          eyebrow="Interface availability"
+          eyebrow="Controller availability"
           title={
             draft?.protocol
               ? `${draft.protocol} controller paths`
               : "Choose a protocol"
           }
-          description="Pick an interface to see availability."
         >
           {interfaceOptions.length === 0 ? (
-            <p>No controller interfaces are available for this protocol yet.</p>
+            <p className="panel__description">
+              No controller interfaces are available for this protocol yet.
+            </p>
           ) : (
             <ul className="list-reset stack-sm">
               {interfaceOptions.map((option) => (
@@ -263,23 +292,30 @@ export function ConnectionsPage() {
                     <strong>{option.name}</strong>
                     <span>{option.description}</span>
                   </div>
-                  <StatusBadge label={option.usageLabel} />
+                  <StatusDot
+                    tone={
+                      option.usageLabel === "Unused"
+                        ? "success"
+                        : option.usageLabel === "Shared bus"
+                          ? "primary"
+                          : "warning"
+                    }
+                    label={option.usageLabel}
+                  />
                 </li>
               ))}
             </ul>
           )}
         </Panel>
 
-        <Panel
-          eyebrow="Validation"
-          title="Draft issues"
-          description="Open issues for this draft."
-        >
-          {draftIssues.length === 0 ? (
-            <p>No draft issues right now.</p>
+        <Panel eyebrow="Validation" title="Project issues">
+          {currentProject.issues.length === 0 ? (
+            <p className="panel__description">
+              No validation issues across the project.
+            </p>
           ) : (
             <ul className="list-reset stack-sm">
-              {draftIssues.map((issue) => (
+              {currentProject.issues.map((issue) => (
                 <li key={issue.id} className={`issue issue--${issue.severity}`}>
                   {issue.message}
                 </li>
@@ -296,8 +332,8 @@ export function ConnectionsPage() {
     activeComponent,
     draft,
     signalRows,
-    interfaceOptions,
-    draftIssues
+    assignedSignalCount,
+    interfaceOptions
   ]);
 
   if (!currentProject || currentProject.components.length === 0) {
@@ -305,7 +341,60 @@ export function ConnectionsPage() {
   }
 
   return (
-    <>
+    <div className="page-stack">
+      <header className="page-hero connections-hero">
+        <div>
+          <p className="eyebrow">Connection planner</p>
+          <h1 className="page-title">Connections</h1>
+          <p className="page-subtitle">
+            Define how project devices communicate and assign controller
+            interfaces.
+          </p>
+          {summary ? (
+            <div className="connections-stats">
+              <StatusDot
+                tone={
+                  summary.connectedDevices === summary.totalDevices
+                    ? "success"
+                    : "neutral"
+                }
+                label={`${summary.connectedDevices}/${summary.totalDevices} connected`}
+              />
+              <StatusDot
+                tone={summary.errorConflicts > 0 ? "error" : "success"}
+                label={`${summary.errorConflicts} conflicts`}
+              />
+              <StatusDot
+                tone={summary.warningCount > 0 ? "warning" : "neutral"}
+                label={`${summary.warningCount} warnings`}
+              />
+            </div>
+          ) : null}
+        </div>
+        <div className="button-group">
+          <Button
+            disabled={!draft || isSaving}
+            onClick={() =>
+              currentProject && draft
+                ? setDraft(autoAssignDraft(currentProject, draft))
+                : undefined
+            }
+            type="button"
+            variant="secondary"
+          >
+            Auto-assign
+          </Button>
+          <Button
+            disabled={isSaving}
+            onClick={handleNewConnection}
+            type="button"
+          >
+            <PlusIcon width={16} height={16} />
+            New connection
+          </Button>
+        </div>
+      </header>
+
       <div className="connections-layout">
         <Panel eyebrow="Project devices" title="Navigator">
           <div className="device-list">
@@ -314,17 +403,31 @@ export function ConnectionsPage() {
                 key={component.id}
                 className={
                   component.id === activeComponent?.id
-                    ? "device-list__item category-item--active"
+                    ? "device-list__item device-list__item--active"
                     : "device-list__item"
                 }
                 onClick={() => selectComponent(component.id)}
                 type="button"
               >
-                <div>
+                <div className="device-list__body">
                   <strong>{component.instanceName}</strong>
                   <span>{component.partName}</span>
+                  <div className="chip-row">
+                    {component.supportedProtocols.map((protocol) => (
+                      <ProtocolBadge key={protocol} protocol={protocol} />
+                    ))}
+                  </div>
                 </div>
-                <StatusBadge label={component.status} />
+                <StatusDot
+                  tone={
+                    component.status === "Connected"
+                      ? "success"
+                      : component.status === "Partially defined"
+                        ? "warning"
+                        : "neutral"
+                  }
+                  label={component.status}
+                />
               </button>
             ))}
           </div>
@@ -335,33 +438,10 @@ export function ConnectionsPage() {
             eyebrow="Connection planner"
             title="Active connections"
             description="Saved connections — click any card to reopen."
-            headerActions={
-              <div className="button-group">
-                <Button
-                  disabled={!draft || isSaving}
-                  onClick={() =>
-                    currentProject && draft
-                      ? setDraft(autoAssignDraft(currentProject, draft))
-                      : undefined
-                  }
-                  type="button"
-                  variant="secondary"
-                >
-                  Auto-assign suggestions
-                </Button>
-                <Button
-                  disabled={isSaving}
-                  onClick={handleNewConnection}
-                  type="button"
-                >
-                  New connection
-                </Button>
-              </div>
-            }
           >
             {errorMessage ? <p className="form-note">{errorMessage}</p> : null}
             {currentProject.connections.length === 0 ? (
-              <p>
+              <p className="panel__description">
                 No logical connections have been saved for this project yet.
               </p>
             ) : (
@@ -385,7 +465,7 @@ export function ConnectionsPage() {
                       <StatusBadge label={connection.status} />
                     </div>
                     <div className="chip-row">
-                      <span className="chip">{connection.protocol}</span>
+                      <ProtocolBadge protocol={connection.protocol} />
                       <span className="chip">
                         {connection.controllerInterface}
                       </span>
@@ -414,14 +494,18 @@ export function ConnectionsPage() {
             }
           >
             {!activeComponent ? (
-              <p>No component is selected for planning.</p>
+              <p className="panel__description">
+                No component is selected for planning.
+              </p>
             ) : compatibleProtocols.length === 0 ? (
-              <p>
+              <p className="panel__description">
                 {activeComponent.instanceName} has no compatible controller
                 interface on {currentProject.controller.name}.
               </p>
             ) : !draft ? (
-              <p>The planner could not initialize this connection draft.</p>
+              <p className="panel__description">
+                The planner could not initialize this connection draft.
+              </p>
             ) : (
               <>
                 <div className="planner-section">
@@ -475,7 +559,7 @@ export function ConnectionsPage() {
                           key={option.name}
                           value={option.name}
                         >
-                          {option.name} | {option.usageLabel}
+                          {option.name} · {option.usageLabel}
                         </option>
                       ))}
                     </select>
@@ -519,7 +603,14 @@ export function ConnectionsPage() {
 
                   <div className="planner-row-list">
                     {signalRows.map((row) => (
-                      <div key={row.signal} className="planner-row">
+                      <div
+                        key={row.signal}
+                        className={
+                          row.status === "Conflict"
+                            ? "planner-row planner-row--conflict"
+                            : "planner-row"
+                        }
+                      >
                         <div className="planner-row__meta">
                           <strong>{row.signal}</strong>
                           <span>
@@ -548,7 +639,7 @@ export function ConnectionsPage() {
                               key={`${row.signal}-${candidate.pin}`}
                               value={candidate.pin}
                             >
-                              {candidate.pin} | {candidate.note}
+                              {candidate.pin} · {candidate.note}
                             </option>
                           ))}
                         </select>
@@ -662,6 +753,6 @@ export function ConnectionsPage() {
           </Panel>
         </div>
       </div>
-    </>
+    </div>
   );
 }

@@ -3,8 +3,16 @@ import { Link, useNavigate } from "react-router-dom";
 import { AppScaffold } from "../../components/layout/AppScaffold";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/Dialog";
+import {
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuSeparator
+} from "../../components/ui/DropdownMenu";
 import { Panel } from "../../components/ui/Panel";
+import { ProgressBar } from "../../components/ui/ProgressBar";
 import { StatusBadge } from "../../components/ui/StatusBadge";
+import { Tabs, TabsList, TabsTrigger } from "../../components/ui/Tabs";
+import { ChipIcon, KebabIcon, PlusIcon } from "../../components/ui/icons";
 import { formatTimestamp } from "../../lib/date-format";
 import { isTauriRuntime } from "../../lib/runtime";
 import type { WorkspaceProject } from "../../types/domain";
@@ -212,22 +220,18 @@ export function ProjectsPage() {
           </Panel>
         ) : null}
 
-        <div className="filter-row">
-          {filterPills.map((pill) => (
-            <button
-              key={pill}
-              className={
-                pill === activeFilter
-                  ? "filter-pill filter-pill--active"
-                  : "filter-pill"
-              }
-              onClick={() => setActiveFilter(pill)}
-              type="button"
-            >
-              {pill}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          value={activeFilter}
+          onValueChange={(value) => setActiveFilter(value as ProjectFilter)}
+        >
+          <TabsList aria-label="Filter projects">
+            {filterPills.map((pill) => (
+              <TabsTrigger key={pill} value={pill}>
+                {pill}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
 
         {isLoading && projects.length === 0 ? (
           <Panel
@@ -284,92 +288,124 @@ export function ProjectsPage() {
 
         {filteredProjects.length > 0 ? (
           <section className="cards-grid">
-            {filteredProjects.map((project) => (
-              <article key={project.id} className="project-card">
-                <div className="project-card__header">
-                  <div>
-                    <p className="eyebrow">Project</p>
-                    <h2>{project.name}</h2>
-                  </div>
-                  <StatusBadge label={getVisibleProjectStatus(project)} />
-                </div>
+            {filteredProjects.map((project) => {
+              const progress = getProjectProgress(project);
+              const status = deriveProjectStatus(
+                progress,
+                Boolean(project.lastExportedAt)
+              );
 
-                <p className="project-card__summary">{project.description}</p>
+              return (
+                <article key={project.id} className="project-card">
+                  <header className="project-card__header">
+                    <div className="project-card__heading">
+                      <span className="icon-tile" aria-hidden="true">
+                        <ChipIcon />
+                      </span>
+                      <div>
+                        <h2>{project.name}</h2>
+                        <p className="project-card__mcu">
+                          {project.controller.name} ·{" "}
+                          {project.components.length} devices ·{" "}
+                          {project.connections.length} interfaces
+                        </p>
+                      </div>
+                    </div>
+                    <div className="project-card__header-actions">
+                      <StatusBadge label={status} />
+                      <DropdownMenu
+                        trigger={
+                          <button
+                            className="button button--tertiary button--icon"
+                            type="button"
+                            aria-label={`Actions for ${project.name}`}
+                          >
+                            <KebabIcon />
+                          </button>
+                        }
+                      >
+                        <DropdownMenuItem
+                          disabled={isBusy}
+                          onSelect={() =>
+                            void handleDuplicateProject(
+                              project.id,
+                              project.name
+                            )
+                          }
+                        >
+                          Duplicate
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          disabled={isBusy}
+                          onSelect={() => void handleExportProject(project.id)}
+                        >
+                          Export bundle
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          disabled={isBusy}
+                          onSelect={() =>
+                            void handleRenameProject(project.id, project.name)
+                          }
+                        >
+                          Rename
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          destructive
+                          disabled={isBusy || !isDesktopRuntime}
+                          title={
+                            isDesktopRuntime
+                              ? undefined
+                              : "Open the desktop app to delete projects."
+                          }
+                          onSelect={() =>
+                            handleDeleteProject(project.id, project.name)
+                          }
+                        >
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenu>
+                    </div>
+                  </header>
 
-                <dl className="stats-grid">
-                  <div>
-                    <dt>Controller</dt>
-                    <dd>{project.controller.name}</dd>
-                  </div>
-                  <div>
-                    <dt>Devices</dt>
-                    <dd>{project.components.length}</dd>
-                  </div>
-                  <div>
-                    <dt>Interfaces</dt>
-                    <dd>{project.connections.length}</dd>
-                  </div>
-                  <div>
-                    <dt>Updated</dt>
-                    <dd>{formatTimestamp(project.updatedAt)}</dd>
-                  </div>
-                </dl>
+                  {project.description ? (
+                    <p className="project-card__summary">
+                      {project.description}
+                    </p>
+                  ) : null}
 
-                <div className="project-card__actions button-group">
-                  <Button
-                    disabled={isBusy}
-                    onClick={() => void handleOpenProject(project.id)}
-                    type="button"
-                    variant="secondary"
-                  >
-                    Open
-                  </Button>
-                  <Button
-                    disabled={isBusy}
-                    onClick={() =>
-                      void handleDuplicateProject(project.id, project.name)
-                    }
-                    type="button"
-                    variant="ghost"
-                  >
-                    Duplicate
-                  </Button>
-                  <Button
-                    disabled={isBusy}
-                    onClick={() => void handleExportProject(project.id)}
-                    type="button"
-                    variant="ghost"
-                  >
-                    Export
-                  </Button>
-                  <Button
-                    disabled={isBusy}
-                    onClick={() =>
-                      void handleRenameProject(project.id, project.name)
-                    }
-                    type="button"
-                    variant="ghost"
-                  >
-                    Rename
-                  </Button>
-                  <Button
-                    disabled={isBusy || !isDesktopRuntime}
-                    onClick={() =>
-                      handleDeleteProject(project.id, project.name)
-                    }
-                    title={
-                      isDesktopRuntime
-                        ? undefined
-                        : "Open the desktop app to delete projects."
-                    }
-                    type="button"
-                    variant="ghost"
-                  >
-                    Delete
-                  </Button>
-                </div>
-              </article>
-            ))}
+                  <ProgressBar
+                    label="Plan complete"
+                    value={progress.percentComplete}
+                  />
+
+                  <footer className="project-card__footer">
+                    <span className="project-card__edited">
+                      Edited {formatTimestamp(project.updatedAt)}
+                    </span>
+                    <Button
+                      disabled={isBusy}
+                      onClick={() => void handleOpenProject(project.id)}
+                      type="button"
+                      variant="secondary"
+                    >
+                      Open
+                    </Button>
+                  </footer>
+                </article>
+              );
+            })}
+
+            <Link
+              className="project-card project-card--ghost"
+              to="/projects/new"
+            >
+              <span className="icon-tile" aria-hidden="true">
+                <PlusIcon />
+              </span>
+              <strong>Start New Project</strong>
+              <span>Select a controller to begin</span>
+            </Link>
           </section>
         ) : null}
       </div>

@@ -21,3 +21,6 @@ CLAUDE.local.md
 # Caveman skills plugin cache (per-machine; not project artifacts)
 .agents/
 skills-lock.json
+
+# Agent worktrees (transient)
+.claude/worktrees/

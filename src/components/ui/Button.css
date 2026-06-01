@@ -2,38 +2,81 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   border: 0;
-  border-radius: 12px;
-  padding: 11px 16px;
-  font-weight: 700;
+  border-radius: var(--radius-xs);
+  padding: 9px 15px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.86rem;
+  white-space: nowrap;
   transition:
-    transform 120ms ease,
+    background 120ms ease,
+    color 120ms ease,
     filter 120ms ease,
-    background 120ms ease;
+    transform 120ms ease;
 }
 
-.button:hover {
-  filter: brightness(1.04);
+.button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .button:active {
   transform: translateY(1px);
 }
 
+/* Primary CTA — the one gradient blessed by DESIGN.md §5 (primary →
+   primary-strong). Not decorative; it marks the single dominant action. */
 .button--primary {
   color: var(--primary-ink);
+  font-weight: 700;
   background: linear-gradient(135deg, var(--primary), var(--primary-strong));
 }
 
-.button--secondary {
-  color: var(--primary);
-  background: rgba(53, 53, 52, 0.82);
-  outline: 1px solid rgba(102, 217, 204, 0.2);
+.button--primary:hover {
+  filter: brightness(1.05);
 }
 
+/* Secondary — ghost border + primary text, no fill. */
+.button--secondary {
+  color: var(--primary);
+  background: transparent;
+  outline: 1px solid var(--outline);
+}
+
+.button--secondary:hover {
+  background: var(--primary-soft);
+  outline-color: rgba(102, 217, 204, 0.35);
+}
+
+/* Ghost — low-emphasis text action. */
 .button--ghost {
   color: var(--text-muted);
   background: transparent;
+}
+
+.button--ghost:hover {
+  background: var(--surface-high);
+  color: var(--text);
+}
+
+/* Tertiary — integrated toolbar icon button, no chrome until hover. */
+.button--tertiary {
+  color: var(--text-subtle);
+  background: transparent;
+  padding: 9px;
+}
+
+.button--tertiary:hover {
+  background: var(--surface-high);
+  color: var(--text);
+}
+
+.button--icon {
+  padding: 9px;
+  width: 38px;
+  height: 38px;
 }
 
 .button--block {
@@ -45,9 +88,13 @@
   background: linear-gradient(135deg, var(--error), #d76b65);
 }
 
+.button--destructive:hover {
+  filter: brightness(1.05);
+}
+
 .button:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.5;
   filter: none;
   transform: none;
 }

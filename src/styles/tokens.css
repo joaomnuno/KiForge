@@ -1,6 +1,8 @@
 :root {
   color-scheme: dark;
 
+  /* Surface hierarchy — tonal architecture (DESIGN.md §2). Boundaries come
+     from luminosity shifts between these, not from 1px borders. */
   --background: #131313;
   --surface-dim: #131313;
   --surface-lowest: #0e0e0e;
@@ -24,12 +26,33 @@
   --warning: #ffb59c;
   --error: #ffb4ab;
 
+  /* Semantic tints — the "dot and tint" badge fill + status row backgrounds.
+     Kept low-alpha so the slate stays breathable (DESIGN.md §5 badges). */
+  --primary-soft: rgba(102, 217, 204, 0.12);
+  --warning-soft: rgba(255, 181, 156, 0.13);
+  --error-soft: rgba(255, 180, 171, 0.13);
+  --focus-ring: rgba(102, 217, 204, 0.7);
+
   --font-body: "Inter", "Segoe UI", sans-serif;
   --font-display: "Space Grotesk", "Aptos", "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", monospace;
 
+  /* Spacing scale (px). Match neighbours; don't invent off-scale values. */
+  --space-2xs: 4px;
+  --space-xs: 6px;
+  --space-sm: 10px;
+  --space-md: 14px;
+  --space-lg: 18px;
+  --space-xl: 22px;
+  --space-2xl: 28px;
+
+  --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 12px;
-  --radius-lg: 18px;
-  --shadow-soft: 0 16px 40px rgba(0, 0, 0, 0.35);
+  --radius-lg: 16px;
+
+  /* Ambient depth only — reserved for floating overlays (DESIGN.md §4).
+     Flat surfaces get depth from tonal layering, never drop shadows. */
+  --shadow-overlay: 0 8px 32px rgba(0, 0, 0, 0.4);
+  --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.4);
 }

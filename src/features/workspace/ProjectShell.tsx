@@ -109,6 +109,9 @@ export function ProjectShell() {
           </div>
         </div>
         <div className="project-shell__actions">
+          <span className="project-shell__percent" aria-label="Plan completion">
+            <strong>{progress.percentComplete}%</strong> complete
+          </span>
           <StatusBadge label={derivedStatus} />
           <Button variant="secondary" onClick={() => void saveCurrentProject()}>
             {isSaving ? "Saving..." : "Save Project"}

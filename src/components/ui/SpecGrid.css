@@ -1,0 +1,35 @@
+.spec-grid {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.spec-grid__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--radius-xs);
+}
+
+.spec-grid__row:nth-child(odd) {
+  background: var(--surface-low);
+}
+
+.spec-grid__label {
+  margin: 0;
+  color: var(--text-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.spec-grid__value {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  text-align: right;
+}

@@ -1,48 +1,20 @@
 .progress-strip {
   display: flex;
   align-items: stretch;
-  gap: 18px;
-  padding: 14px 28px;
-  background: rgba(19, 19, 19, 0.88);
-  border-bottom: 1px solid var(--outline-ghost);
-  overflow-x: auto;
+  gap: 10px;
+  padding: 12px 28px;
+  background: var(--surface-low);
+  box-shadow: inset 0 -1px 0 var(--outline-ghost);
   position: sticky;
   top: 0;
   z-index: 1;
-}
-
-.progress-strip__overall {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 10px 16px;
-  border-radius: var(--radius-md);
-  background: rgba(53, 53, 52, 0.5);
-  min-width: 140px;
-  flex-shrink: 0;
-}
-
-.progress-strip__percent {
-  font-family: var(--font-mono);
-  font-size: 1.4rem;
-  color: var(--primary);
-  font-weight: 700;
-}
-
-.progress-strip__overall-label {
-  color: var(--text-subtle);
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
 }
 
 .progress-strip__steps {
   display: flex;
   flex-direction: row;
   align-items: stretch;
-  gap: 8px;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -52,74 +24,170 @@
 
 .progress-strip__step {
   display: flex;
-  flex-direction: column;
-  min-width: 160px;
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .progress-strip__link {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  column-gap: 10px;
-  row-gap: 2px;
+  display: flex;
   align-items: center;
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 9px 12px 9px 24px;
+  margin-left: -13px;
   color: var(--text-muted);
-  background: rgba(53, 53, 52, 0.3);
+  background: var(--surface-high);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 13px) 0,
+    100% 50%,
+    calc(100% - 13px) 100%,
+    0 100%,
+    13px 50%
+  );
   transition:
     color 120ms ease,
-    background 120ms ease,
-    transform 120ms ease;
-  height: 100%;
+    background 120ms ease;
+}
+
+.progress-strip__step:first-child .progress-strip__link {
+  margin-left: 0;
+  padding-left: 14px;
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 13px) 0,
+    100% 50%,
+    calc(100% - 13px) 100%,
+    0 100%
+  );
 }
 
 .progress-strip__link:hover {
-  background: rgba(53, 53, 52, 0.6);
+  background: var(--surface-highest);
   color: var(--text);
 }
 
 .progress-strip__link--active {
-  background: rgba(42, 42, 42, 1);
+  background: var(--surface-highest);
   color: var(--primary);
-  outline: 1px solid rgba(102, 217, 204, 0.3);
 }
 
-.progress-strip__dot {
-  grid-row: 1 / span 2;
-  width: 10px;
-  height: 10px;
+.progress-strip__index {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  background: var(--text-subtle);
-  align-self: center;
+  background: var(--surface-highest);
+  color: var(--text-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  flex: 0 0 auto;
+}
+
+.progress-strip__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .progress-strip__label {
-  font-weight: 700;
-  font-size: 0.86rem;
-}
-
-.progress-strip__summary {
-  color: var(--text-subtle);
-  font-size: 0.76rem;
+  font-weight: 600;
+  font-size: 0.82rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.progress-strip__step--complete .progress-strip__dot {
-  background: rgba(102, 217, 204, 0.95);
+.progress-strip__summary {
+  color: var(--text-subtle);
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.progress-strip__step--attention .progress-strip__dot {
-  background: rgba(255, 200, 120, 0.95);
+.progress-strip__step--complete .progress-strip__index {
+  background: var(--primary);
+  color: var(--primary-ink);
 }
 
-.progress-strip__step--empty .progress-strip__dot {
-  background: rgba(135, 147, 144, 0.6);
+.progress-strip__step--attention .progress-strip__index {
+  background: var(--warning);
+  color: #1a0606;
 }
 
-.progress-strip__step--blocked .progress-strip__dot {
-  background: rgba(255, 130, 120, 0.95);
+.progress-strip__step--blocked .progress-strip__index {
+  background: var(--error);
+  color: #1a0606;
+}
+
+.progress-strip__step--empty .progress-strip__index {
+  background: var(--surface-highest);
+  color: var(--text-subtle);
+}
+
+/* Separate Export action block (DESIGN: detached from the step chevrons). */
+.progress-strip__export {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-high);
+  color: var(--text-muted);
+  transition:
+    color 120ms ease,
+    background 120ms ease;
+}
+
+.progress-strip__export:hover {
+  background: var(--surface-highest);
+  color: var(--text);
+}
+
+.progress-strip__export--active {
+  color: var(--primary);
+}
+
+.progress-strip__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--text-subtle);
+  flex: 0 0 auto;
+}
+
+.progress-strip__export--complete .progress-strip__dot {
+  background: var(--primary);
+}
+
+/* Fallback below the supported minimum window width: drop the interlocking
+   chevron geometry and let the steps wrap instead of clipping labels. */
+@media (max-width: 1100px) {
+  .progress-strip {
+    flex-wrap: wrap;
+  }
+
+  .progress-strip__steps {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .progress-strip__step {
+    flex: 1 1 160px;
+  }
+
+  .progress-strip__link,
+  .progress-strip__step:first-child .progress-strip__link {
+    margin-left: 0;
+    padding-left: 12px;
+    border-radius: var(--radius-sm);
+    clip-path: none;
+  }
 }

@@ -1,5 +1,7 @@
+import type { ComponentType, SVGProps } from "react";
 import { Link } from "react-router-dom";
 import clsx from "clsx";
+import { FolderIcon, GearIcon, GridIcon, LibraryIcon } from "../ui/icons";
 
 interface SidebarItem {
   key: string;
@@ -11,6 +13,13 @@ interface AppSidebarProps {
   items: readonly SidebarItem[];
   activeKey: string;
 }
+
+const navIcons: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
+  projects: FolderIcon,
+  templates: GridIcon,
+  library: LibraryIcon,
+  settings: GearIcon
+};
 
 export function AppSidebar({ items, activeKey }: AppSidebarProps) {
   return (
@@ -24,17 +33,22 @@ export function AppSidebar({ items, activeKey }: AppSidebarProps) {
       </div>
 
       <nav className="sidebar__nav" aria-label="Primary navigation">
-        {items.map((item) => (
-          <Link
-            key={item.key}
-            className={clsx("nav-link", {
-              "nav-link--active": item.key === activeKey
-            })}
-            to={item.href}
-          >
-            {item.label}
-          </Link>
-        ))}
+        {items.map((item) => {
+          const Icon = navIcons[item.key];
+          return (
+            <Link
+              key={item.key}
+              className={clsx("nav-link", {
+                "nav-link--active": item.key === activeKey
+              })}
+              to={item.href}
+              aria-current={item.key === activeKey ? "page" : undefined}
+            >
+              {Icon ? <Icon /> : null}
+              {item.label}
+            </Link>
+          );
+        })}
       </nav>
 
       <div className="sidebar__footer">

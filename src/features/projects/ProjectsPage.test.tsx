@@ -100,22 +100,20 @@ beforeEach(() => {
 });
 
 describe("ProjectsPage web preview", () => {
-  it("disables project deletion when not in the Tauri runtime", () => {
-    const { container } = renderProjectsPage();
+  it("disables project deletion when not in the Tauri runtime", async () => {
+    const user = userEvent.setup();
+    renderProjectsPage();
 
-    const deleteButtons = Array.from(
-      container.querySelectorAll<HTMLButtonElement>(
-        'button[title="Open the desktop app to delete projects."]'
-      )
+    await user.click(
+      screen.getByRole("button", { name: "Actions for Rocket FC" })
     );
-    expect(deleteButtons.length).toBeGreaterThan(0);
-    for (const deleteButton of deleteButtons) {
-      expect(deleteButton).toBeDisabled();
-      expect(deleteButton).toHaveAttribute(
-        "title",
-        "Open the desktop app to delete projects."
-      );
-    }
+
+    const deleteItem = await screen.findByRole("menuitem", { name: "Delete" });
+    expect(deleteItem).toHaveAttribute("aria-disabled", "true");
+    expect(deleteItem).toHaveAttribute(
+      "title",
+      "Open the desktop app to delete projects."
+    );
   });
 });
 

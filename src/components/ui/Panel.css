@@ -1,8 +1,7 @@
 .panel {
   border-radius: var(--radius-lg);
-  background: rgba(28, 27, 27, 0.92);
+  background: var(--surface-low);
   padding: 20px;
-  box-shadow: var(--shadow-soft);
 }
 
 .panel__header {

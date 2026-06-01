@@ -12,7 +12,7 @@
   background: transparent;
   color: var(--text-muted);
   padding: 10px 14px;
-  font-weight: 700;
+  font-weight: 600;
   transition:
     color 120ms ease,
     background 120ms ease;
@@ -30,11 +30,11 @@
 
 .tabs__trigger:hover {
   color: var(--text);
-  background: rgba(53, 53, 52, 0.32);
+  background: var(--surface-high);
 }
 
 .tabs__trigger:focus-visible {
-  outline: 1px solid rgba(102, 217, 204, 0.65);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
